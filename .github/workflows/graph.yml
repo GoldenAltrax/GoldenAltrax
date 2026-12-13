@@ -1,0 +1,33 @@
+name: Contribution graph
+
+# Redraws the graph once a day. It lives alone on the "graph" branch, replaced each time,
+# so main keeps a clean history.
+on:
+  schedule:
+    - cron: "40 18 * * *"
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  draw:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Draw
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python3 graph/graph.py "$RUNNER_TEMP/graph.svg"
+      - name: Publish
+        run: |
+          git config user.name "$(git log -1 --format=%an)"
+          git config user.email "$(git log -1 --format=%ae)"
+          git checkout -q --orphan graph
+          git rm -rfq .
+          cp "$RUNNER_TEMP/graph.svg" graph.svg
+          git add graph.svg
+          git commit -qm "Contribution graph"
+          git push -qf origin graph
